@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="paper">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -9,11 +9,11 @@
     <title>Aristotle — The Lyceum · An interactive exhibition</title>
     <meta
       name="description"
-      content="Explore Aristotle through three interactive lessons in logic, nature and ethics. Open the laptop, follow the orbits and walk through the Lyceum."
+      content="Turn a celestial dial, explore three illustrated lessons in Aristotle’s philosophy and walk through the Lyceum."
     />
-    <meta name="theme-color" content="#100d0a" />
+    <meta name="theme-color" content="#f5efe3" />
     <link rel="icon" href="mark.svg" />
-    <link rel="preload" as="image" href="aristotle.webp" />
+    <link rel="preload" as="image" href="marble.webp" fetchpriority="high" />
     <link
       rel="preload"
       href="manrope.woff2"
@@ -21,27 +21,37 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
     <script defer src="three.min.js"></script>
-    <script defer src="graphics.js?v=4"></script>
-    <script defer src="main.js?v=4"></script>
+    <script defer src="graphics.js?v=5"></script>
+    <script defer src="sundial.js?v=5"></script>
+    <script defer src="main.js?v=5"></script>
   </head>
   <body>
     <div id="stage">
       <div id="night"></div>
-      <div id="fallback">
-        <div class="device"><div></div></div>
+      <div class="frontispiece">
+        <div class="vignette"></div>
+        <div class="helios"></div>
+        <canvas id="dial" aria-hidden="true"></canvas>
+        <img
+          class="marble"
+          alt="Marble bust of Aristotle"
+          src="marble.webp"
+          fetchpriority="high"
+        />
+        <canvas id="meridian" aria-hidden="true"></canvas>
       </div>
+      <div id="fallback"></div>
       <canvas id="view" aria-hidden="true"></canvas>
-      <img class="statue" src="aristotle.webp" alt="Marble bust of Aristotle" />
-      <div class="curtain"></div><canvas id="trace" aria-hidden="true"></canvas>
+      <canvas id="trace" aria-hidden="true"></canvas>
       <div id="grain"></div>
     </div>
     <header>
       <a class="identity" href="#home" aria-label="Aristotle home"
         ><img src="mark.svg" alt="" />Lyceum</a
       >
-      <span class="clock mono">Athens &nbsp; / &nbsp; 335 BCE</span>
+
       <div class="links">
         <a href="#contact">Reading list <span>↗</span></a
         ><button class="menu" aria-expanded="false" aria-controls="nav">
@@ -51,38 +61,46 @@
     </header>
     <main>
       <section id="home" aria-label="Introduction">
-        <div class="scene intro">
+        <div class="scene intro interact">
           <div class="lead">
-            <div class="mono index"><b></b>384 – 322 BCE</div>
-            <h1>Aristotle</h1>
-          </div>
-          <div class="role">
-            <div class="mono index">
-              <span class="plus">+</span> The Lyceum
+            <div class="era mono">
+              <span lang="el">Αριστοτέλης</span><i></i>384 – 322 BCE
             </div>
-            <p>How do we reason, explain the world and live well?</p>
-            <a class="inline" href="#work">Three lessons <span>↘</span></a>
+            <h1 aria-label="Aristotle">Aristotle<span>.</span></h1>
+            <p>A journey through logic, nature and the art of living well.</p>
+            <a class="enter" href="#work"
+              >Explore lessons
+              <svg viewBox="0 0 22 22" aria-hidden="true">
+                <path d="M11 2v17m-7-7 7 7 7-7" />
+              </svg>
+            </a>
           </div>
-          <div class="hero-bottom mono">
-            <a class="down" href="#laptop"><i>↓</i>Scroll to open</a>
-            <button
-              class="scan"
-              aria-pressed="false"
-              aria-label="Toggle celestial rings"
-            >
-              <svg viewBox="0 0 24 24">
-                <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M0 12h24" /></svg
-              ><span>Align rings</span>
-            </button>
-            <div class="counter">01 <em></em> 05</div>
+          <div class="topics" role="group" aria-label="Go to a lesson">
+            <button data-lesson="0"><span>I</span>Logic</button>
+            <button data-lesson="1"><span>II</span>Nature</button>
+            <button data-lesson="2"><span>III</span>Ethics</button>
           </div>
-        </div>
-      </section>
-      <section id="laptop" aria-label="Laptop opening">
-        <div class="scene boot mono">
-          <div>L<span>/</span>01</div>
-          <span class="angle"></span>
-          <div>Scroll to unfold ↓</div>
+          <button
+            class="turn"
+            aria-label="Turn the celestial dial"
+            title="Turn the celestial dial"
+          >
+            <svg viewBox="0 0 110 110" aria-hidden="true">
+              <defs>
+                <path
+                  id="seal"
+                  d="M55 55m-40 0a40 40 0 1 1 80 0a40 40 0 1 1 -80 0"
+                />
+              </defs>
+              <text>
+                <textPath href="#seal" textLength="251">
+                  TURN THE DIAL · TURN THE DIAL ·
+                </textPath>
+              </text>
+              <circle cx="55" cy="55" r="31" />
+            </svg>
+            <i></i>
+          </button>
         </div>
       </section>
       <section id="work" aria-label="Three lessons">
@@ -105,7 +123,9 @@
       <section id="orbit" aria-label="Celestial motions">
         <div class="scene orbits">
           <div class="orbit-info">
-            <div class="index mono"><b></b>03 / 05 &nbsp; Celestial motions</div>
+            <div class="index mono">
+              <b></b>03 / 05 &nbsp; Celestial motions
+            </div>
             <h2 class="orbit-title"></h2>
             <p class="orbit-note"></p>
           </div>
@@ -120,13 +140,23 @@
           <div class="about-copy">
             <div class="index mono"><b></b>04 / 05 &nbsp; Athens</div>
             <h2>The<br />Lyceum<span>.</span></h2>
-            <p>In 335 BCE, Aristotle returned to Athens. He opened a school in a public gymnasium where students could study everything from plants to politics.</p>
-            <button class="inline bio">A life in three dates <span>↗</span></button>
+            <p>
+              In 335 BCE, Aristotle returned to Athens. He opened a school in a
+              public gymnasium where students could study everything from plants
+              to politics.
+            </p>
+            <button class="inline bio">
+              A life in three dates <span>↗</span>
+            </button>
           </div>
           <div class="about-copy second">
             <div class="index mono"><b></b>Field notes / 02</div>
             <h2>A closer<br />look<span>.</span></h2>
-            <p>Take a leaf. What gives it its shape? What does it do for the tree? At the Lyceum, a single observation could start a whole investigation.</p>
+            <p>
+              Take a leaf. What gives it its shape? What does it do for the
+              tree? At the Lyceum, a single observation could start a whole
+              investigation.
+            </p>
             <a class="inline" href="#contact">Keep reading <span>↘</span></a>
           </div>
         </div>
@@ -138,15 +168,40 @@
             <h2>Read on<span>.</span></h2>
             <p>Stanford Encyclopedia of Philosophy</p>
             <div class="sources">
-            <a rel="noopener" target="_blank" href="https://plato.stanford.edu/entries/aristotle/">Life &amp; work ↗</a>
-            <a rel="noopener" target="_blank" href="https://plato.stanford.edu/entries/aristotle-logic/">Logic ↗</a>
-            <a rel="noopener" target="_blank" href="https://plato.stanford.edu/entries/aristotle-causality/">Causes ↗</a>
-            <a rel="noopener" target="_blank" href="https://plato.stanford.edu/entries/aristotle-ethics/">Ethics ↗</a>
+              <a
+                rel="noopener"
+                target="_blank"
+                href="https://plato.stanford.edu/entries/aristotle/"
+                >Life &amp; work ↗</a
+              >
+              <a
+                rel="noopener"
+                target="_blank"
+                href="https://plato.stanford.edu/entries/aristotle-logic/"
+                >Logic ↗</a
+              >
+              <a
+                rel="noopener"
+                target="_blank"
+                href="https://plato.stanford.edu/entries/aristotle-causality/"
+                >Causes ↗</a
+              >
+              <a
+                rel="noopener"
+                target="_blank"
+                href="https://plato.stanford.edu/entries/aristotle-ethics/"
+                >Ethics ↗</a
+              >
             </div>
           </div>
           <footer class="mono">
             <span>Lyceum / Aristotle</span>
-            <a href="https://github.com/Djordje3002/Aristotle3D" target="_blank" rel="noopener">Source on GitHub ↗</a>
+            <a
+              href="https://github.com/Djordje3002/Aristotle3D"
+              target="_blank"
+              rel="noopener"
+              >Source on GitHub ↗</a
+            >
             <span>Interactive exhibition</span><a href="#home">Back to top ↑</a>
           </footer>
         </div>
@@ -160,11 +215,12 @@
       </div>
       <nav>
         <a href="#home">Index</a><a href="#work">Lessons</a
-        ><a href="#orbit">Orbits</a><a href="#about">Lyceum</a><a href="#contact">Reading list</a>
+        ><a href="#orbit">Orbits</a><a href="#about">Lyceum</a
+        ><a href="#contact">Reading list</a>
       </nav>
       <div class="bottom mono">
         <button class="motion">Reduce motion</button
-        ><a href="#laptop">Replay laptop ↗</a>
+        ><a href="#work">Explore the lessons ↗</a>
       </div>
     </dialog>
     <dialog id="case">
@@ -199,11 +255,18 @@
         <div>
           <div class="mono index"><b></b>Stagira · Athens · Chalcis</div>
           <h2>Aristotle</h2>
-          <p>Born in Stagira, Aristotle spent nearly twenty years at Plato’s Academy before travelling, teaching and founding a school of his own.</p>
+          <p>
+            Born in Stagira, Aristotle spent nearly twenty years at Plato’s
+            Academy before travelling, teaching and founding a school of his
+            own.
+          </p>
           <dl>
-            <dt>384 BCE</dt><dd>Born in Stagira</dd>
-            <dt>335 BCE</dt><dd>Founds the Lyceum in Athens</dd>
-            <dt>322 BCE</dt><dd>Dies in Chalcis</dd>
+            <dt>384 BCE</dt>
+            <dd>Born in Stagira</dd>
+            <dt>335 BCE</dt>
+            <dd>Founds the Lyceum in Athens</dd>
+            <dt>322 BCE</dt>
+            <dd>Dies in Chalcis</dd>
           </dl>
           <a class="inline" href="#work">Explore the lessons ↗</a>
         </div>

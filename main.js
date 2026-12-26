@@ -12,16 +12,49 @@ function smooth(a, b, v) {
   const k = range(a, b, v);
   return k * k * (3 - 2 * k);
 }
-// The laptop gets a longer track. Keep the other chapters at their original beats.
+// Scroll distances are in viewport heights. The illustration gets a direct
+// transition to the first lesson. The remaining beats keep their own pacing.
 const orbitLength = 2.25;
 const finaleBeat = 7.65 + orbitLength;
-const laptopLength = 2.52;
-const extra = laptopLength - 1.6;
-const storyAt = (y) => y - extra * range(0.95, 0.95 + laptopLength, y);
-const scrollAt = (beat) => beat + extra * range(0.95, 2.55, beat);
-function laptopPose(beat, reduced) {
-  if (reduced) return { open: 1, zoom: 1 };
-  return { open: smooth(1, 1.97, beat), zoom: smooth(2.025, 2.55, beat) };
+const openingLength = 1.28;
+const storyAt = (y) => y + (2.55 - openingLength) * range(0, openingLength, y);
+const scrollAt = (beat) => beat - (2.55 - openingLength) * range(0, 2.55, beat);
+const dial = makeSundial();
+
+function openingPose(beat) {
+  const u = range(0, 2.55, beat),
+    { x, y, r } = dial.center;
+  const width = Math.min(W * (phone ? 0.86 : 0.54), H * (phone ? 0.64 : 0.92));
+  const rest = {
+    x: W / 2,
+    y: H / 2,
+    width,
+    theta: 0,
+    clip: "none",
+    opacity: 1,
+  };
+  if (u >= 1) return rest;
+  if (reduce) return { ...rest, opacity: smooth(0.28, 0.7, u) };
+  const unveil = smooth(0.025, 0.69, u);
+  const settle = smooth(0.28, 1, u);
+  const drift = smooth(0.14, 0.85, u);
+  const theta = (1 - settle) * 0.36 * Math.sin(u * 5.1);
+  const sheet = mix(r * 4.3, width, settle);
+  const cx = mix(x, W / 2, drift),
+    cy = mix(y, H / 2, drift);
+  const pivot = sheet * (983 / 1440 - 0.5) * (1 - drift);
+  const radius = Math.hypot(W, H) * 0.87 * unveil;
+  return {
+    x: cx - pivot * Math.cos(theta),
+    y: cy + pivot * Math.sin(theta),
+    theta,
+    width: sheet,
+    opacity: smooth(0.01, 0.085, u),
+    clip:
+      u >= 0.7
+        ? "none"
+        : "circle(" + radius + "px at " + cx + "px " + cy + "px)",
+  };
 }
 // Short ramps leave most of the automatic shot at constant speed.
 function travel(t, ramp = 0.14) {
@@ -35,30 +68,22 @@ const el = Object.fromEntries(
     ".profile",
     ".finale",
     ".lead",
-    ".role",
-    ".hero-bottom",
     ".progress",
-    ".boot",
-    ".angle",
     "#stage",
     "#view",
     "#fallback",
     "#night",
     "#expand",
-    ".device",
     ".pager",
     "#position",
-    ".scan",
     "#nav",
     "#bio",
     "#case",
     ".toggle",
-
   ].map((s) => [s.slice(1), $(s)]),
 );
 const [first, second] = all(".about-copy"),
-  img = $(".statue"),
-  device = $(".device>div");
+  art = $(".frontispiece");
 let W,
   H,
   phone,
@@ -67,7 +92,6 @@ let W,
   active = 0,
   showing = 0,
   altered = false,
-  scan = false,
   over = false,
   paused = false;
 let mx = 0,
@@ -75,8 +99,6 @@ let mx = 0,
   px = 0,
   py = 0,
   lastTouch = -1e4,
-  power = 0,
-  mode = 0,
   hover = 0,
   startTime = 0;
 const media = matchMedia("(prefers-reduced-motion:reduce)");
@@ -91,7 +113,8 @@ function resize() {
   phone = W / H <= 1.1;
   root.style.setProperty("--unit", H + "px");
   root.style.setProperty("--orbit", orbitLength * H + "px");
-  root.style.setProperty("--laptop", laptopLength * H + "px");
+  root.style.setProperty("--opening", openingLength * H + "px");
+  dial.layout(W, H, phone);
   graphics?.resize(W, H, phone);
   trail.width = W;
   trail.height = H;
@@ -116,15 +139,31 @@ function cancelRide() {
   follow = p;
 }
 for (const name of ["wheel", "touchstart", "pointerdown"]) {
-  addEventListener(name, () => { if (ride) cancelRide(); }, { passive: true });
+  addEventListener(
+    name,
+    () => {
+      if (ride) cancelRide();
+    },
+    { passive: true },
+  );
 }
 addEventListener("keydown", (e) => {
-  const keys = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Escape", "Tab"];
+  const keys = [
+    "ArrowUp",
+    "ArrowDown",
+    "PageUp",
+    "PageDown",
+    "Home",
+    "End",
+    " ",
+    "Escape",
+    "Tab",
+  ];
   if (ride && keys.includes(e.key)) cancelRide();
 });
-function jump(dest, replay = false) {
+function jump(dest) {
   const to = scrollAt(dest);
-  const from = replay && p > 0.95 ? 0.95 : scrollAt(p);
+  const from = scrollAt(p);
   const distance = Math.abs(to - from);
   if (reduce || distance < 0.002) {
     cancelRide();
@@ -133,7 +172,7 @@ function jump(dest, replay = false) {
   }
   const tour = dest === 2.55 && from < scrollAt(2.1);
   const duration = tour
-    ? Math.max(1250, distance * 1250)
+    ? Math.max(850, distance * 1380)
     : Math.min(1850, 580 + distance * 360);
   ride = { from, to, tour, duration, started: performance.now() };
 }
@@ -154,12 +193,15 @@ function advance(now, dt) {
     return follow;
   }
   const target = readScroll();
-  if (reduce || (Math.abs(p - target) < 0.00025 && Math.abs(follow - target) < 0.00025)) {
+  if (
+    reduce ||
+    (Math.abs(p - target) < 0.00025 && Math.abs(follow - target) < 0.00025)
+  ) {
     follow = target;
     return target;
   }
   // Analytic two-stage filter to soften wheel steps at any refresh rate.
-  // Drop stored momentum on a direction change so the lid follows reversals.
+  // Drop stored momentum on direction changes.
   follow = Math.max(Math.min(p, target), Math.min(Math.max(p, target), follow));
   const tau = p > 0.52 && p < 2.57 ? 88 : 55;
   const decay = Math.exp(-dt / tau);
@@ -169,7 +211,7 @@ function advance(now, dt) {
   // Keep the opening legible on a hard wheel step or trackpad flick. Pass
   // long jumps across the whole site straight through the ordinary filter.
   if (p > 0.72 && p < 2.78 && target > 0.1 && target < 3.45) {
-    const speed = mix(1.65, 0.99, smooth(1.72, 2.05, p));
+    const speed = 3.3;
     const step = (speed * dt) / 1000;
     if (Math.abs(next - p) > step) {
       const limited = p + Math.sign(next - p) * step;
@@ -182,15 +224,14 @@ function advance(now, dt) {
 function navigate(name) {
   const positions = {
     home: 0,
-    laptop: 2.55,
     work: 2.55,
     orbit: 5.26,
     about: 5.37 + orbitLength,
     contact: finaleBeat,
   };
   if (name in positions) {
-    jump(positions[name], name === "laptop");
-    history.replaceState(null, "", "#" + (name === "laptop" ? "work" : name));
+    jump(positions[name]);
+    history.replaceState(null, "", "#" + name);
   }
 }
 function dialogOpen(d) {
@@ -239,12 +280,12 @@ function motion(v) {
 motion(reduce);
 media.addEventListener("change", (e) => motion(e.matches));
 $(".motion").onclick = () => motion(!reduce);
-el.scan.onclick = () => {
-  scan = !scan;
-  if (!reduce) pulse(0, phone ? 0.25 : 0.06);
-  el.scan.setAttribute("aria-pressed", scan);
-  $(".scan span").textContent = scan ? "Reset rings" : "Align rings";
-};
+all("[data-lesson]").forEach((b, i) => {
+  b.onclick = () => {
+    jump(stops[i]);
+    history.replaceState(null, "", "#work");
+  };
+});
 const lists = projects.map((project, i) => {
   const button = document.createElement("button");
   button.textContent = project.title;
@@ -264,10 +305,7 @@ function projectIndex(i) {
       (j === i ? "Open " : "Show ") + projects[j].title,
     );
   });
-  el.expand.setAttribute(
-    "aria-label",
-    "Open " + projects[i].title + " lesson",
-  );
+  el.expand.setAttribute("aria-label", "Open " + projects[i].title + " lesson");
   el.position.textContent = "0" + (i + 1) + " / 03";
 }
 projectIndex(0);
@@ -351,40 +389,56 @@ function openCase(i) {
 }
 el.toggle.onclick = () => {
   altered = !altered;
-  $(".case-copy p").textContent=altered?projects[showing].answer:projects[showing].copy;
+  $(".case-copy p").textContent = altered
+    ? projects[showing].answer
+    : projects[showing].copy;
   el.toggle.textContent = projects[showing].action[+altered];
   el.toggle.setAttribute("aria-pressed", altered);
 };
 $(".next-case").onclick = () => openCase((showing + 1) % 3);
-let wakeX = 0, wakeY = 0, press = 0, held = false;
-let pulseX = 0, pulseY = 0, pulseTime = -1e4;
-const pulse = (x, y) => {
-  pulseX = x;
-  pulseY = y;
-  pulseTime = performance.now();
-};
+let held = false;
 function pointer(e) {
   if (paused || reduce || !e.isPrimary) return;
   const now = performance.now();
   mx = (e.clientX / W) * 2 - 1;
   my = 1 - (e.clientY / H) * 2;
-  if (now - lastTouch > 1650 || (e.type === "pointerdown" && e.pointerType === "touch")) {
-    px = wakeX = mx;
-    py = wakeY = my;
+  if (
+    now - lastTouch > 1650 ||
+    (e.type === "pointerdown" && e.pointerType === "touch")
+  ) {
+    px = mx;
+    py = my;
     path.length = 0;
   }
   lastTouch = now;
 }
 addEventListener("pointermove", pointer, { passive: true });
-addEventListener("pointerdown", (e) => {
-  pointer(e);
-  if (paused || reduce || !e.isPrimary || e.button !== 0 || p > 0.35 ||
-      e.target.closest?.("button,a,dialog")) return;
-  held = true;
-  pulse(mx, my);
-}, { passive: true });
+addEventListener(
+  "pointerdown",
+  (e) => {
+    pointer(e);
+    if (
+      paused ||
+      reduce ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      p > 0.35 ||
+      e.target.closest?.("button,a,dialog")
+    )
+      return;
+    held = true;
+    if (
+      Math.hypot(e.clientX - dial.center.x, e.clientY - dial.center.y) <
+      1.38 * dial.center.r
+    )
+      dial.wind();
+  },
+  { passive: true },
+);
 for (const name of ["pointerup", "pointercancel", "blur"])
-  addEventListener(name, () => { held = false; });
+  addEventListener(name, () => {
+    held = false;
+  });
 
 // Draw a tapered bundle around the recent pointer path. Keep the width
 // proportional to velocity in pixels per second, independent of refresh rate.
@@ -392,63 +446,36 @@ let ink = false;
 function ribbon(t) {
   if (ink) ctx.clearRect(0, 0, W, H);
   ink = false;
-  if (reduce || paused || (p > 0.45 && p < 7.17 + orbitLength)) {
+  if (reduce || paused || p < 7.17 + orbitLength) {
     path.length = 0;
     return;
   }
-  const hot = p > 6;
-  const lifetime = hot ? 510 : 680;
-  const size = phone ? Math.min(H * 0.81, W * 1.35) : Math.min(H * 0.94, W * 0.69);
-  const x = ((px + 1) * W) / 2, y = ((1 - py) * H) / 2;
+  const lifetime = 510,
+    size = phone ? Math.min(H * 0.81, W * 1.35) : Math.min(H * 0.94, W * 0.69);
+  const x = ((px + 1) * W) / 2,
+    y = ((1 - py) * H) / 2;
   ctx.globalCompositeOperation = "lighter";
   if (t - lastTouch < 275 && (!path.length || t - path[0].t >= 7))
     path.unshift({ x, y, t });
   while (path.length && t - path.at(-1).t > lifetime) path.pop();
 
-  // Short, offset arcs pick up the two colours in the cloud, including
-  // where the pointer has pulled the points beyond the original silhouette.
-  const orbit = power * (1 - smooth(0.14, 0.4, p)) *
-    (1 - smooth(0.25, 0.48, Math.abs(x - W / 2) / size));
-  if (orbit > 0.02) {
-    ink = true;
-    const vx = (px - wakeX) * W / 2, vy = (wakeY - py) * H / 2;
-    const radius = size * (0.073 - press * 0.021);
-    const stretch = Math.min(radius, Math.hypot(vx, vy) * 0.32);
-    ctx.save();
-    ctx.translate(x - vx * 0.16, y - vy * 0.16);
-    ctx.rotate(Math.atan2(vy, vx));
-    ctx.globalAlpha = orbit * (0.4 + 0.6 * Math.max(press, stretch / radius));
-    for (let i = 0; i < 9; i++) {
-      const phase = t * 0.002 + i * 2.4;
-      const k = 0.83 + 0.04 * i;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, (radius + stretch) * k, radius * k, 0, phase, phase + 1.9);
-      ctx.strokeStyle = i % 4 ? "rgba(255,232,178,.56)" : "rgba(255,181,100,.55)";
-      ctx.lineWidth = i === 5 ? 1.7 : 0.75;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  const age = (t - pulseTime) / 1000;
-  if (!hot && age >= 0 && age < 1.1) {
-    ink = true;
-    ctx.beginPath();
-    ctx.arc((pulseX + 1) * W / 2, (1 - pulseY) * H / 2, size * age * 0.63, 0, 2 * Math.PI);
-    ctx.strokeStyle = "rgba(255,220,146," + 0.45 * (1 - smooth(0, 1.1, age)) + ")";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
   if (path.length < 3) return;
   let length = 0;
   for (let j = 0; j < path.length; j++) {
-    const a = path[j], b = path[Math.max(0, j - 2)], c = path[Math.min(path.length - 1, j + 2)];
-    const dx = b.x - c.x, dy = b.y - c.y;
+    const a = path[j],
+      b = path[Math.max(0, j - 2)],
+      c = path[Math.min(path.length - 1, j + 2)];
+    const dx = b.x - c.x,
+      dy = b.y - c.y;
     const d = Math.hypot(dx, dy);
     length += d;
     a.f = (t - a.t) / lifetime;
     const speed = d / Math.max(1, b.t - c.t);
-    const width = Math.min(50, size * 0.065) * Math.sin(a.f * Math.PI) *
-      smooth(0, 0.84, speed) / Math.max(d, 0.01);
+    const width =
+      (Math.min(50, size * 0.065) *
+        Math.sin(a.f * Math.PI) *
+        smooth(0, 0.84, speed)) /
+      Math.max(d, 0.01);
     a.nx = -dy * width;
     a.ny = dx * width;
   }
@@ -462,7 +489,8 @@ function ribbon(t) {
     ctx.beginPath();
     let lastX, lastY;
     for (const a of path) {
-      const twist = Math.sin(k * 6.28 + a.f * 8.3 - t * 0.003) * (0.48 + k * 0.61);
+      const twist =
+        Math.sin(k * 6.28 + a.f * 8.3 - t * 0.003) * (0.48 + k * 0.61);
       const x = a.x + a.nx * twist;
       const y = a.y + a.ny * twist;
       if (lastX === undefined) ctx.moveTo(x, y);
@@ -470,33 +498,24 @@ function ribbon(t) {
       lastX = x;
       lastY = y;
     }
-    ctx.strokeStyle = hot
-      ? "rgba(255," + Math.round(35 + 90 * k) + ",12,.31)"
-      : strand % 6 === 2 ? "rgba(255,165,81,.46)"
-      : "rgba(255," + Math.round(125 + 110 * k) + ",127,.37)";
+    ctx.strokeStyle = "rgba(255," + Math.round(86 + 100 * k) + ",24,.32)";
     ctx.lineWidth = strand % 6 === 0 ? 1.6 : 0.8;
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
-function fallback() {
-  if (graphics) return;
-
-  el.device.style.opacity = smooth(0.4, 0.93, p) * (1 - smooth(4.69, 4.98, p));
-  if (!posters.length || p < 0.36 || p > 4.98) return;
-  const { open, zoom } = laptopPose(p, reduce);
-  const angle = 128 * (1 - open);
-  el.device.style.transform =
-    "translate(-50%,-50%) scale(" + mix(0.76, 1, zoom) + ") rotateX(" + angle * 0.48 + "deg)";
-  device.style.transform = "rotateX(" + -angle + "deg)";
-  if (+device.dataset.i !== active || !device.dataset.i) {
-    device.dataset.i = active;
-    device.style.backgroundImage =
-      "url(" + posters[active].toDataURL("image/jpeg", 0.88) + ")";
-  }
+function fallback(pose) {
+  if (graphics || !posters.length) return;
+  const cover = posters[active];
+  if (cover.parentElement !== el.fallback) el.fallback.replaceChildren(cover);
+  el.fallback.style.clipPath = pose.clip;
+  el.fallback.style.opacity = pose.opacity * (1 - smooth(4.63, 4.86, p));
+  cover.style.width = pose.width + "px";
+  cover.style.transform = "translate(-50%,-50%) rotate(" + -pose.theta + "rad)";
+  cover.style.left = pose.x + "px";
+  cover.style.top = pose.y + "px";
 }
 const prog = el.progress,
-  boot = el.boot,
   stage = el.stage;
 let last = performance.now(),
   lastDraw = -1,
@@ -511,59 +530,60 @@ const movements = [
   ["Ethics", "A good choice depends on its circumstances."],
 ];
 let movement = -1;
-nextOrbit.onclick = () => jump([6.03,6.65,7.62][movement]);
+nextOrbit.onclick = () => jump([6.03, 6.65, 7.62][movement]);
 function updateOrbit(beat) {
   const u = range(4.86, 4.86 + orbitLength, beat);
   const visible = u > 0 && u < 1;
-  scene(orbit, visible, u > .055 && u < .945);
-  if(!visible) return;
-  orbit.style.opacity = smooth(0,.105,u)*(1-smooth(.89,1,u));
-  const part = u < .335 ? 0 : u < .664 ? 1 : 2;
-  if(movement !== part) {
+  scene(orbit, visible, u > 0.055 && u < 0.945);
+  if (!visible) return;
+  orbit.style.opacity = smooth(0, 0.105, u) * (1 - smooth(0.89, 1, u));
+  const part = u < 0.335 ? 0 : u < 0.664 ? 1 : 2;
+  if (movement !== part) {
     movement = part;
     orbitTitle.textContent = movements[part][0];
     orbitNote.textContent = movements[part][1];
     nextOrbit.textContent = part === 2 ? "Continue ↓" : "Next orbit ↓";
-    $(".orbit-count").textContent = "0" + (part+1) + " / 03";
-    if(!reduce) orbitTitle.animate([{opacity:0,translate:"0 12px"},{opacity:1,translate:"0 0"}],
-        {duration:400,easing:"ease-out"});
+    $(".orbit-count").textContent = "0" + (part + 1) + " / 03";
+    if (!reduce)
+      orbitTitle.animate(
+        [
+          { opacity: 0, translate: "0 12px" },
+          { opacity: 1, translate: "0 0" },
+        ],
+        { duration: 400, easing: "ease-out" },
+      );
   }
 }
 function updateScene(beat) {
   updateOrbit(beat);
   // Pause the original scene timeline while the orbits are in view.
-  const p = beat - orbitLength * range(4.86,4.86+orbitLength,beat);
+  const p = beat - orbitLength * range(4.86, 4.86 + orbitLength, beat);
   const inOrbit = beat >= 4.86 && beat < 4.86 + orbitLength;
-  const fade = smooth(0.19, 0.79, p),
-    end = smooth(7.08, 7.65, p),
-    paper = p > 0.48 && p < 4.82 && !inOrbit;
+  const end = smooth(7.08, 7.65, p),
+    paper = p < 4.82 && !inOrbit;
   root.classList.toggle("paper", paper);
   root.classList.toggle("in-flight", p > 4.96 && p < 7.46);
-  root.style.setProperty(
-    "--accent",
-    paper ? "#93511b" : "#efc078",
-  );
-  const paperLight = fade * (1 - smooth(4.72,4.92,beat));
-  const color = [mix(12,237,paperLight),mix(9,229,paperLight),mix(6,211,paperLight)];
-  stage.style.backgroundColor = "rgb("+color.map(Math.round).join(",")+")";
-  img.hidden = beat > .48;
-  $(".curtain").style.opacity = beat > .48 ? 0 : smooth(.08,.48,beat);
+  root.style.setProperty("--accent", paper ? "#ae371d" : "#efc078");
+  const paperLight = 1 - smooth(4.72, 4.92, beat);
+  const color = [
+    mix(12, 245, paperLight),
+    mix(9, 240, paperLight),
+    mix(6, 228, paperLight),
+  ];
+  stage.style.backgroundColor = "rgb(" + color.map(Math.round).join(",") + ")";
+  const u = range(0, 2.55, p);
+  art.hidden = u > 0.59;
+  if (!art.hidden) art.style.setProperty("--wash", smooth(0.245, 0.585, u));
   prog.style.transform = "scaleX(" + clamp(beat / finaleBeat) + ")";
-  scene(el.intro, p < 0.61, p < 0.33);
-  scene(boot, p > 0.62 && p < 2.3, false);
+  scene(el.intro, u < 0.39, u < 0.235);
   scene(el.projects, p > 2.26 && p < 4.86 && !inOrbit, p > 2.46 && p < 4.79);
   scene(el.profile, p > 4.94 && p < 7.34, p > 5.07 && p < 7.29);
   scene(el.finale, p > 7.21, p > 7.36);
-  if (p < 0.62) {
-    el.intro.style.opacity = 1 - smooth(0, 0.45, p);
-    el.intro.style.transform = reduce
+  if (u < 0.4) {
+    el.intro.style.opacity = 1 - smooth(0.04, 0.38, u);
+    el.lead.style.translate = reduce
       ? "none"
-      : "scale(" + (1 + p * 0.38) + ") translateY(" + -p * 14 + "%)";
-  }
-  if (p > 0.59 && p < 2.45) {
-    boot.style.opacity = smooth(0.61, 0.95, p) * (1 - smooth(2.05, 2.29, p));
-    const angle = Math.round(98 * laptopPose(p, reduce).open) + "°";
-    if (el.angle.textContent !== angle) el.angle.textContent = angle;
+      : -smooth(0.03, 0.39, u) * 8 + "% 0";
   }
   if (p > 2.12 && p < 4.97) {
     const n = Math.min(2, Math.max(0, Math.round(p - 2.55)));
@@ -573,7 +593,8 @@ function updateScene(beat) {
   }
   if (p > 4.94 && p < 7.34) {
     const split = smooth(5.94, 6.36, p);
-    el.profile.style.opacity = smooth(4.94, 5.095, p) * (1 - smooth(6.97, 7.34, p));
+    el.profile.style.opacity =
+      smooth(4.94, 5.095, p) * (1 - smooth(6.97, 7.34, p));
     el.profile.style.background =
       "linear-gradient(" +
       (split < 0.5 ? 90 : 270) +
@@ -619,53 +640,39 @@ function tick(now) {
   const dt = Math.max(0, Math.min(48, now - last));
   last = now;
   if (
-    !ride && !redraw &&
+    !ride &&
+    !redraw &&
     lastDraw === p &&
     p === readScroll() &&
     now - startTime > 1700 &&
-    Math.abs(mode - scan) < 0.001 &&
     Math.abs(hover - +(over && p >= 2.55 && !reduce)) < 0.001 &&
     now - lastTouch > 1800 &&
     (reduce || (p >= 2.55 && p < 4.86) || p >= finaleBeat)
-  ) return;
+  )
+    return;
 
   p = advance(now, dt);
   const tracking = held || now - lastTouch < 1250;
   const a = 1 - Math.exp(-dt / (tracking ? 54 : 235));
   px = mix(px, tracking ? mx : 0, a);
   py = mix(py, tracking ? my : 0, a);
-  wakeX = mix(wakeX,px,1-Math.exp(-dt/132));
-  wakeY = mix(wakeY,py,1-Math.exp(-dt/132));
   const ease = 1 - Math.exp(-dt / 110);
-  press = mix(press, +held, ease);
   hover = mix(hover, +(over && p >= 2.55 && !reduce), ease);
-  mode = mix(mode, +scan, ease);
-  power = mix(power, +tracking, ease);
   if (lastDraw !== p || redraw || p > 7 + orbitLength) updateScene(p);
-  const arrival = smooth(0, 1580, now - startTime);
+  if (!art.hidden) dial.draw(now, dt, px, py, p, reduce);
   if (
-    graphics &&
-    ((!reduce && (p < 2.55 || (p >= 4.86 && p < finaleBeat))) ||
-      redraw || lastDraw !== p ||
-      Math.abs(mode - scan) > 0.001 ||
-      Math.abs(hover - +(over && p >= 2.55 && !reduce)) > 0.001 ||
-      now - startTime < 1610)
+    redraw ||
+    lastDraw !== p ||
+    Math.abs(hover - +(over && p >= 2.55 && !reduce)) > 0.001 ||
+    (!reduce && p >= 4.86 && p < finaleBeat)
   ) {
-    graphics.render({
-      p,
-      px,
-      py,
-      power,
-      scan: mode,
-      time: now / 1000,
-      arrival,
-      reduce,
-      hover,
-    });
+    const opening = openingPose(p);
+    if (graphics)
+      graphics.render({ p, px, py, time: now / 1000, reduce, hover, opening });
+    else fallback(opening);
   }
   lastDraw = p;
   redraw = false;
-  fallback();
   ribbon(now);
 }
 addEventListener("resize", () => {
@@ -675,17 +682,21 @@ addEventListener("resize", () => {
 function noGL() {
   root.classList.add("no3d");
   graphics = null;
+  redraw = true;
   el.view.style.display = "none";
 }
 el.view.addEventListener("webglcontextlost", noGL);
 async function launch() {
-  await Promise.allSettled([document.fonts.load("600 50px Manrope"),img.decode()]);
-  posters=projects.map((_,i)=>cover(i));
+  await Promise.allSettled([
+    document.fonts.load("600 50px Manrope"),
+    $(".marble").decode(),
+  ]);
+  posters = projects.map((_, i) => cover(i));
   try {
     graphics = createGraphics(el.view, posters);
     resize();
   } catch (e) {
-    console.warn("Using the lightweight portfolio.", e);
+    console.warn("Using the lightweight exhibition.", e);
     noGL();
   }
   startTime = performance.now();

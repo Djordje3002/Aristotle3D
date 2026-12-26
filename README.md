@@ -10,7 +10,7 @@
 
 ## The experience
 
-The exhibition opens with a still marble portrait framed by a rotating astronomical dial. Move the pointer to tilt the dial, or select **Align rings**. Scroll to reveal a bronze laptop. Its lid opens on a hinge and the camera moves into the display, where three illustrated covers lead to short exercises.
+A marble portrait sits against a terracotta sun. Move the pointer to tilt an orbit, turn the dial to change its colour, or hover over a subject to preview the palette of its cover. Scroll to open an illustrated rosette that expands into the first lesson.
 
 | Lesson | Question | Try it |
 | --- | --- | --- |
@@ -22,11 +22,11 @@ Scroll past the lessons to watch three threads braid together, turn on independe
 
 ## Controls
 
-- Scroll in either direction to move between chapters. **Scroll to open** plays the laptop sequence automatically. A wheel gesture, touch or Escape returns control.
+- Scroll in either direction. **Explore lessons** opens the gallery, and **Logic**, **Nature** or **Ethics** jumps to the corresponding cover. A wheel gesture, touch or Escape stops automatic navigation.
 - Choose a cover, press the left or right arrow key, or swipe across the gallery. Open the selected lesson to explore its diagram.
 - Select **Next orbit** to move through the three circular studies.
-- Use the menu for direct navigation, laptop replay or reduced motion. The initial motion setting follows the operating system.
-- If WebGL 2 is unavailable, the page retains its portrait, simplified laptop, lessons and reading links.
+- Use the menu for direct navigation or reduced motion. The initial motion setting follows the operating system.
+- If WebGL 2 is unavailable, the page retains its illustrated opening, lessons and reading links.
 
 ## Run locally
 
@@ -47,14 +47,15 @@ Visit [localhost](http://localhost:8080). To deploy a fork, publish the root of 
 | [index.html](index.html) | Exhibition chapters, reading list and accessible controls |
 | [style.css](style.css) | Editorial type, responsive composition and reduced motion |
 | [main.js](main.js) | Scroll timing, chapter navigation, gestures and lesson state |
-| [graphics.js](graphics.js) | Three.js dial, laptop, gallery, orbital particles, instanced columns and Canvas diagrams |
+| [sundial.js](sundial.js) | Two canvas layers for the engraved solar scale, meridian and moving stars |
+| [graphics.js](graphics.js) | Three.js gallery, orbital particles, instanced columns and Canvas diagrams |
 
-The three studies use the same cover textures on the laptop and on the gallery meshes. A single shader moves 61,440 points through the orbital sequence. An instanced set of fluted columns forms the walk through the Lyceum.
+The first lesson opens through a circular window centred on the sun. Its engraved flower is drawn directly on the cover so the transition lands on the same image. A single shader moves 61,440 points through the orbital sequence. An instanced set of fluted columns forms the walk through the Lyceum.
 
 ## Reading and credits
 
-The lessons use original modern examples. The instrument, laptop and architecture are artistic interpretations. The dial illustrates circular motion and does not reconstruct Aristotle’s cosmological model.
+The lessons use original modern examples. The instrument and architecture are artistic interpretations. The dial illustrates circular motion and does not reconstruct Aristotle’s cosmological model.
 
 - Stanford Encyclopedia of Philosophy · [Aristotle](https://plato.stanford.edu/entries/aristotle/), [Logic](https://plato.stanford.edu/entries/aristotle-logic/), [Causality](https://plato.stanford.edu/entries/aristotle-causality/) and [Ethics](https://plato.stanford.edu/entries/aristotle-ethics/).
-- A companion to [Kai Voss](https://github.com/Djordje3002/KaiVoss) by [Djordje3002](https://github.com/Djordje3002). The bust and colonnade are original AI-generated illustrations.
+- A companion to [Kai Voss](https://github.com/Djordje3002/KaiVoss) by [Djordje3002](https://github.com/Djordje3002). The busts and colonnade are original AI-generated illustrations.
 - Bundled [Three.js license](THREE-LICENSE.txt) and [Manrope license](Manrope-LICENSE.txt).
