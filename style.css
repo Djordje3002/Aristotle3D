@@ -1120,11 +1120,11 @@ header .identity {
 }
 .lead h1 {
   font-family: "Times New Roman", Times, serif;
-  font-size: min(13.3vw, 24vh);
+  font-size: min(12.9vw, 24vh);
   font-weight: 400;
   line-height: 0.91;
   margin: 0.135em 0 0.158em -0.043em;
-  letter-spacing: -0.076em;
+  letter-spacing: -0.055em;
 }
 .lead h1 span {
   color: #c54121;
@@ -1299,7 +1299,18 @@ header .identity {
     clip-path: inset(0 -10% -10% -10%);
   }
 }
+#dial {
+  mask-image: linear-gradient(transparent 4%, black 14%);
+}
 @media (max-aspect-ratio: 11/10) {
+  #dial {
+    mask-image: linear-gradient(
+      transparent 9%,
+      black 13%,
+      black 50%,
+      transparent 53.5%
+    );
+  }
   .marble {
     clip-path: circle(
       calc(var(--radius) * 1.07) at 50%
@@ -1336,9 +1347,10 @@ header .identity {
     font-size: clamp(13px, 1.77vh, 17px);
   }
   .topics {
-    bottom: 2.25%;
-    left: 50%;
-    translate: -50% 0;
+    bottom: max(3.6%, env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    justify-content: center;
   }
   .topics button {
     font-size: clamp(13px, 1.85vh, 19px);
@@ -1370,7 +1382,7 @@ header .identity {
     padding: 0.75em 1.4em;
   }
   .topics {
-    bottom: 0.5%;
+    bottom: max(1.4%, env(safe-area-inset-bottom));
   }
 }
 @media (min-aspect-ratio: 11/10) and (max-height: 520px) {

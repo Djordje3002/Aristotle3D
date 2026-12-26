@@ -4,7 +4,7 @@
 <p align="center"><a href="https://djordje3002.github.io/Aristotle3D/"><strong>Enter the exhibition ↗</strong></a> &nbsp; · &nbsp; <a href="https://djordje3002.github.io/Aristotle3D/#work">Three lessons</a> &nbsp; · &nbsp; <a href="https://djordje3002.github.io/Aristotle3D/#orbit">Celestial motions</a></p>
 
 <p align="center">
-  <img src="aristotle.webp" width="26%" alt="A marble bust of Aristotle, lit from the side" />
+  <img src="marble.webp" width="26%" alt="A marble bust of Aristotle, lit from the side" />
   <img src="lyceum.webp" width="58%" alt="Late afternoon light falling across the stone floor of a Greek colonnade" />
 </p>
 
