@@ -4,13 +4,13 @@
 <p align="center"><a href="https://djordje3002.github.io/Aristotle3D/"><strong>Enter the exhibition ↗</strong></a> &nbsp; · &nbsp; <a href="https://djordje3002.github.io/Aristotle3D/#work">Three lessons</a> &nbsp; · &nbsp; <a href="https://djordje3002.github.io/Aristotle3D/#orbit">Celestial motions</a></p>
 
 <p align="center">
-  <img src="marble.webp" width="26%" alt="A marble bust of Aristotle, lit from the side" />
+  <img src="aristotle.webp" width="26%" alt="A marble bust of Aristotle, lit from the side" />
   <img src="lyceum.webp" width="58%" alt="Late afternoon light falling across the stone floor of a Greek colonnade" />
 </p>
 
 ## The experience
 
-A marble portrait sits against a terracotta sun. Move the pointer to tilt an orbit, turn the dial to change its colour, or hover over a subject to preview the palette of its cover. Scroll to open an illustrated rosette that expands into the first lesson.
+Gold and blue particles circle the pointer over a high-resolution marble portrait. Hold down to draw the ring inward. Move quickly and the outer grains leave a curved trail while a ripple travels through the grid. Scroll and the ring gathers into the rosette on the cover of *Logic*.
 
 | Lesson | Question | Try it |
 | --- | --- | --- |
@@ -22,11 +22,12 @@ Scroll past the lessons to watch three threads braid together, turn on independe
 
 ## Controls
 
+- Move your pointer or touch the page to guide the light, then press to send out a wave. **Scan portrait** switches to a cool blue sweep. The same control sits at the lower right of the portrait on phones.
 - Scroll in either direction. **Explore lessons** opens the gallery, and **Logic**, **Nature** or **Ethics** jumps to the corresponding cover. A wheel gesture, touch or Escape stops automatic navigation.
 - Choose a cover, press the left or right arrow key, or swipe across the gallery. Open the selected lesson to explore its diagram.
 - Select **Next orbit** to move through the three circular studies.
 - Use the menu for direct navigation or reduced motion. The initial motion setting follows the operating system.
-- If WebGL 2 is unavailable, the page retains its illustrated opening, lessons and reading links.
+- If WebGL 2 is unavailable, the page retains the full-resolution opening image, a lighter canvas effect, lessons and reading links.
 
 ## Run locally
 
@@ -47,15 +48,15 @@ Visit [localhost](http://localhost:8080). To deploy a fork, publish the root of 
 | [index.html](index.html) | Exhibition chapters, reading list and accessible controls |
 | [style.css](style.css) | Editorial type, responsive composition and reduced motion |
 | [main.js](main.js) | Scroll timing, chapter navigation, gestures and lesson state |
-| [sundial.js](sundial.js) | Two canvas layers for the engraved solar scale, meridian and moving stars |
+| [field.js](field.js) | Pointer tracking, curved mesh, GPU particles and a Canvas fallback |
 | [graphics.js](graphics.js) | Three.js gallery, orbital particles, instanced columns and Canvas diagrams |
 
-The first lesson opens through a circular window centred on the sun. Its engraved flower is drawn directly on the cover so the transition lands on the same image. A single shader moves 61,440 points through the orbital sequence. An instanced set of fluted columns forms the walk through the Lyceum.
+The browser displays a 1122 × 1402 image between a curved grid and a WebGL layer of 62,500 particles. Independent rendering keeps the carved features sharp even when the cursor moves. The first cover opens through a circular mask under the particles. On high-density displays the covers render at up to 2160 × 1350. A single shader moves 61,440 points through the orbital sequence. An instanced set of fluted columns forms the walk through the Lyceum.
 
 ## Reading and credits
 
-The lessons use original modern examples. The instrument and architecture are artistic interpretations. The dial illustrates circular motion and does not reconstruct Aristotle’s cosmological model.
+The lessons use original modern examples. The particle patterns and architecture are artistic interpretations. The three orbits echo the themes of the lessons.
 
 - Stanford Encyclopedia of Philosophy · [Aristotle](https://plato.stanford.edu/entries/aristotle/), [Logic](https://plato.stanford.edu/entries/aristotle-logic/), [Causality](https://plato.stanford.edu/entries/aristotle-causality/) and [Ethics](https://plato.stanford.edu/entries/aristotle-ethics/).
-- A companion to [Kai Voss](https://github.com/Djordje3002/KaiVoss) by [Djordje3002](https://github.com/Djordje3002). The busts and colonnade are original AI-generated illustrations.
+- A companion to [Kai Voss](https://github.com/Djordje3002/KaiVoss) by [Djordje3002](https://github.com/Djordje3002). The portrait and colonnade are original AI-generated illustrations.
 - Bundled [Three.js license](THREE-LICENSE.txt) and [Manrope license](Manrope-LICENSE.txt).

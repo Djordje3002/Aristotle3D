@@ -66,8 +66,13 @@ function base(c, i) {
   c.fillStyle = "#fff0cd";
 }
 function cover(i) {
-  const page = surface(1440, 900),
+  const pixels = Math.min(
+    1.5,
+    Math.max(1, Math.ceil(((innerWidth * devicePixelRatio) / 2400) * 2) / 2),
+  );
+  const page = surface(1440 * pixels, 900 * pixels),
     c = page.getContext("2d");
+  c.scale(pixels, pixels);
   base(c, i);
   label(c, projects[i].title, 65, 450, 187, classical);
   label(c, projects[i].tag, 80, 536, 48, classical);
@@ -208,7 +213,7 @@ function createGraphics(view, posters) {
     w = W;
     h = H;
     small = mobile;
-    dpr = min(devicePixelRatio, 1.7, Math.sqrt(3700000 / (w * h)));
+    dpr = min(devicePixelRatio, 2.4, Math.sqrt(5600000 / (w * h)));
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     Object.assign(camera, {
@@ -237,6 +242,8 @@ function createGraphics(view, posters) {
     return new T.MeshBasicMaterial({ map });
   }
   const pages = group(scene);
+  const updateField = attachField(T, scene);
+  const aperture = { value: new T.Vector3() };
   function geometry(vertices) {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
@@ -245,6 +252,20 @@ function createGraphics(view, posters) {
   const cards = posters.map((p) => {
     const m = mapped(p);
     m.side = T.DoubleSide;
+    // Clip only the lesson, keeping all the sparks free to cross its edge.
+    m.onBeforeCompile = (program) => {
+      program.uniforms.aperture = aperture;
+      program.fragmentShader =
+        "uniform vec3 aperture;\n" +
+        program.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+         if (aperture.z>0.) {
+           float d=distance(gl_FragCoord.xy,aperture.xy);
+           diffuseColor.a*=1.-smoothstep(aperture.z-1.4,aperture.z+1.4,d);
+         }`,
+        );
+    };
     const o = mesh(pages, new T.PlaneGeometry(1, 1, 48, 34), m);
     o.frustumCulled = false;
     return o;
@@ -464,7 +485,7 @@ function createGraphics(view, posters) {
       renderer.render(world, eye);
     };
   }
-  function render({ p, px, py, time, reduce, hover, opening }) {
+  function render({ p, px, py, time, reduce, hover, opening, effect }) {
     const t = reduce ? 0 : time,
       mx = reduce ? 0 : px,
       my = reduce ? 0 : py;
@@ -494,12 +515,23 @@ function createGraphics(view, posters) {
       view.style.opacity = 1 - smooth(7.12, 7.65, p);
       return;
     }
-    // Start with the rosette exactly over the sun. The expanding aperture
-    // exposes its engraved lines, then the whole page settles into the gallery.
+    // Bring the ring to the rosette, then let the gallery take over.
+    updateField(effect, dpr);
+    if (opening.opacity === 0) {
+      pages.visible = false;
+      renderer.render(scene, camera);
+      return;
+    }
+    pages.visible = true;
+    aperture.value.set(
+      (opening.irisX ?? w * 0.5) * dpr,
+      (h - (opening.irisY ?? h * 0.5)) * dpr,
+      opening.clip === "none" ? -1 : opening.radius * dpr,
+    );
     {
       pages.position.set(opening.x - w / 2, h / 2 - opening.y, 0);
       pages.rotation.z = opening.theta;
-      view.style.clipPath = opening.clip;
+
       const progress = smooth(2.67, 3.43, p) + smooth(3.69, 4.45, p);
       const start = smooth(2.55, 2.88, p),
         exit = smooth(4.63, 4.87, p);
@@ -541,13 +573,14 @@ function createGraphics(view, posters) {
         }
         pos.needsUpdate = true;
         card.material.color.setScalar(1 - min(dist, 1) * 0.54);
-        card.material.transparent = small;
-        card.material.opacity = small ? 1 - smooth(0.29, 0.71, dist) : 1;
+        card.material.transparent = small || p < 2.55;
+        card.material.opacity =
+          opening.opacity * (small ? 1 - smooth(0.29, 0.71, dist) : 1);
         card.rotation.z = reduce
           ? 0
           : -0.072 * sin(progress * PI) + exit * 0.27;
       }
-      view.style.opacity = (1 - exit) * opening.opacity;
+      view.style.opacity = 1 - exit;
     }
     renderer.render(scene, camera);
   }

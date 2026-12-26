@@ -16,42 +16,47 @@ function smooth(a, b, v) {
 // transition to the first lesson. The remaining beats keep their own pacing.
 const orbitLength = 2.25;
 const finaleBeat = 7.65 + orbitLength;
-const openingLength = 1.28;
+const openingLength = 1.56;
 const storyAt = (y) => y + (2.55 - openingLength) * range(0, openingLength, y);
 const scrollAt = (beat) => beat - (2.55 - openingLength) * range(0, 2.55, beat);
-const dial = makeSundial();
+const field = makeField();
 
 function openingPose(beat) {
   const u = range(0, 2.55, beat),
-    { x, y, r } = dial.center;
+    { x, y, r } = field.center;
   const width = Math.min(W * (phone ? 0.86 : 0.54), H * (phone ? 0.64 : 0.92));
   const rest = {
     x: W / 2,
     y: H / 2,
     width,
     theta: 0,
+    radius: Math.hypot(W, H),
     clip: "none",
     opacity: 1,
   };
   if (u >= 1) return rest;
   if (reduce) return { ...rest, opacity: smooth(0.28, 0.7, u) };
-  const unveil = smooth(0.025, 0.69, u);
-  const settle = smooth(0.28, 1, u);
-  const drift = smooth(0.14, 0.85, u);
+  const unveil = smooth(0.23, 0.77, u);
+  const settle = smooth(0.32, 1, u);
+  const drift = smooth(0.34, 0.9, u);
   const theta = (1 - settle) * 0.36 * Math.sin(u * 5.1);
   const sheet = mix(r * 4.3, width, settle);
   const cx = mix(x, W / 2, drift),
     cy = mix(y, H / 2, drift);
   const pivot = sheet * (983 / 1440 - 0.5) * (1 - drift);
-  const radius = Math.hypot(W, H) * 0.87 * unveil;
+  const radius =
+    r * 0.56 * smooth(0.14, 0.28, u) + Math.hypot(W, H) * 0.85 * unveil;
   return {
+    irisX: cx,
+    irisY: cy,
     x: cx - pivot * Math.cos(theta),
     y: cy + pivot * Math.sin(theta),
     theta,
     width: sheet,
-    opacity: smooth(0.01, 0.085, u),
+    radius,
+    opacity: smooth(0.19, 0.285, u),
     clip:
-      u >= 0.7
+      u >= 0.77
         ? "none"
         : "circle(" + radius + "px at " + cx + "px " + cy + "px)",
   };
@@ -114,7 +119,7 @@ function resize() {
   root.style.setProperty("--unit", H + "px");
   root.style.setProperty("--orbit", orbitLength * H + "px");
   root.style.setProperty("--opening", openingLength * H + "px");
-  dial.layout(W, H, phone);
+  field.layout(W, H, phone);
   graphics?.resize(W, H, phone);
   trail.width = W;
   trail.height = H;
@@ -172,7 +177,7 @@ function jump(dest) {
   }
   const tour = dest === 2.55 && from < scrollAt(2.1);
   const duration = tour
-    ? Math.max(850, distance * 1380)
+    ? Math.max(850, distance * 1360)
     : Math.min(1850, 580 + distance * 360);
   ride = { from, to, tour, duration, started: performance.now() };
 }
@@ -361,9 +366,20 @@ function openCase(i) {
   el.toggle.textContent = a.action[0];
   el.toggle.setAttribute("aria-pressed", false);
   const c = panelCanvases[0].getContext("2d");
-  c.drawImage(posters[i], 0, 0);
+  c.drawImage(posters[i], 0, 0, 1440, 900);
   const r = panelCanvases[2].getContext("2d");
-  r.drawImage(posters[i], 443, 168, 864, 540, 0, 0, 1440, 900);
+  const ratio = posters[i].width / 1440;
+  r.drawImage(
+    posters[i],
+    443 * ratio,
+    168 * ratio,
+    864 * ratio,
+    540 * ratio,
+    0,
+    0,
+    1440,
+    900,
+  );
   r.fillStyle = "#0005";
   r.fillRect(0, 0, 1440, 900);
   r.fillStyle = "white";
@@ -396,7 +412,20 @@ el.toggle.onclick = () => {
   el.toggle.setAttribute("aria-pressed", altered);
 };
 $(".next-case").onclick = () => openCase((showing + 1) % 3);
-let held = false;
+let held = false,
+  scanning = false;
+const scanner = $(".scan");
+scanner.onclick = () => {
+  scanning = !scanning;
+  scanner.setAttribute("aria-pressed", scanning);
+  scanner.querySelector("span").textContent = scanning
+    ? "Exit scan"
+    : "Scan portrait";
+  const now = performance.now();
+  field.pulse(field.center.x, field.center.y, now);
+  lastTouch = -1e4;
+  redraw = true;
+};
 function pointer(e) {
   if (paused || reduce || !e.isPrimary) return;
   const now = performance.now();
@@ -427,11 +456,7 @@ addEventListener(
     )
       return;
     held = true;
-    if (
-      Math.hypot(e.clientX - dial.center.x, e.clientY - dial.center.y) <
-      1.38 * dial.center.r
-    )
-      dial.wind();
+    field.pulse(e.clientX, e.clientY, lastTouch);
   },
   { passive: true },
 );
@@ -559,28 +584,28 @@ function updateScene(beat) {
   // Pause the original scene timeline while the orbits are in view.
   const p = beat - orbitLength * range(4.86, 4.86 + orbitLength, beat);
   const inOrbit = beat >= 4.86 && beat < 4.86 + orbitLength;
+  const u = range(0, 2.55, p);
   const end = smooth(7.08, 7.65, p),
-    paper = p < 4.82 && !inOrbit;
+    paper = u > 0.55 && p < 4.82 && !inOrbit;
   root.classList.toggle("paper", paper);
   root.classList.toggle("in-flight", p > 4.96 && p < 7.46);
-  root.style.setProperty("--accent", paper ? "#ae371d" : "#efc078");
-  const paperLight = 1 - smooth(4.72, 4.92, beat);
+  root.style.setProperty("--accent", paper ? "#ae371d" : "#ffc478");
+  const paperLight = smooth(0.38, 0.77, u) * (1 - smooth(4.72, 4.92, beat));
   const color = [
     mix(12, 245, paperLight),
     mix(9, 240, paperLight),
     mix(6, 228, paperLight),
   ];
   stage.style.backgroundColor = "rgb(" + color.map(Math.round).join(",") + ")";
-  const u = range(0, 2.55, p);
-  art.hidden = u > 0.59;
-  if (!art.hidden) art.style.setProperty("--wash", smooth(0.245, 0.585, u));
+  art.hidden = u >= 0.68;
+  if (!art.hidden) art.style.setProperty("--plate", 1 - smooth(0.29, 0.675, u));
   prog.style.transform = "scaleX(" + clamp(beat / finaleBeat) + ")";
-  scene(el.intro, u < 0.39, u < 0.235);
+  scene(el.intro, u < 0.34, u < 0.16);
   scene(el.projects, p > 2.26 && p < 4.86 && !inOrbit, p > 2.46 && p < 4.79);
   scene(el.profile, p > 4.94 && p < 7.34, p > 5.07 && p < 7.29);
   scene(el.finale, p > 7.21, p > 7.36);
   if (u < 0.4) {
-    el.intro.style.opacity = 1 - smooth(0.04, 0.38, u);
+    el.intro.style.opacity = 1 - smooth(0.025, 0.33, u);
     el.lead.style.translate = reduce
       ? "none"
       : -smooth(0.03, 0.39, u) * 8 + "% 0";
@@ -659,16 +684,40 @@ function tick(now) {
   const ease = 1 - Math.exp(-dt / 110);
   hover = mix(hover, +(over && p >= 2.55 && !reduce), ease);
   if (lastDraw !== p || redraw || p > 7 + orbitLength) updateScene(p);
-  if (!art.hidden) dial.draw(now, dt, px, py, p, reduce);
+  const opening = openingPose(p);
+  const effect = art.hidden
+    ? null
+    : field.update(
+        now,
+        dt,
+        (mx + 1) * W * 0.5,
+        (1 - my) * H * 0.5,
+        lastTouch,
+        held,
+        scanning,
+        reduce,
+        range(0, 2.55, p),
+        opening,
+        !!graphics,
+      );
   if (
     redraw ||
+    effect ||
     lastDraw !== p ||
     Math.abs(hover - +(over && p >= 2.55 && !reduce)) > 0.001 ||
     (!reduce && p >= 4.86 && p < finaleBeat)
   ) {
-    const opening = openingPose(p);
     if (graphics)
-      graphics.render({ p, px, py, time: now / 1000, reduce, hover, opening });
+      graphics.render({
+        p,
+        px,
+        py,
+        time: now / 1000,
+        reduce,
+        hover,
+        opening,
+        effect,
+      });
     else fallback(opening);
   }
   lastDraw = p;
