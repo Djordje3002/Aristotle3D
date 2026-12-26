@@ -1,22 +1,32 @@
 <h1 align="center">Aristotle · The Lyceum</h1>
 
-<p align="center">An interactive exhibition about the way Aristotle asks questions.</p>
+<p align="center">Move a ring of light across marble, test a deduction and walk through a sunlit reconstruction of the Lyceum.</p>
 <p align="center"><a href="https://djordje3002.github.io/Aristotle3D/"><strong>Enter the exhibition ↗</strong></a> &nbsp; · &nbsp; <a href="https://djordje3002.github.io/Aristotle3D/#work">Three lessons</a> &nbsp; · &nbsp; <a href="https://djordje3002.github.io/Aristotle3D/#orbit">Celestial motions</a></p>
 
 <p align="center">
-  <img src="aristotle.webp" width="26%" alt="A marble bust of Aristotle, lit from the side" />
-  <img src="lyceum.webp" width="58%" alt="Late afternoon light falling across the stone floor of a Greek colonnade" />
+  <a href="https://djordje3002.github.io/Aristotle3D/"><img src="aristotle.webp" width="26%" alt="A marble bust of Aristotle, lit from the side" />
+  <img src="lyceum.webp" width="58%" alt="Late afternoon light falling across the stone floor of a Greek colonnade" /></a>
 </p>
 
-## The experience
+## From portrait to book cover
 
 Gold and blue particles circle the pointer over a high-resolution marble portrait. Hold down to draw the ring inward. Move quickly and the outer grains leave a curved trail while a ripple travels through the grid. Scroll and the ring gathers into the rosette on the cover of *Logic*.
+
+## Three ways to ask a question
+
+<p align="center">
+  <a href="https://djordje3002.github.io/Aristotle3D/#work"><img width="32%" src="docs/logic.webp" alt="Logic cover with a gold rosette"> <img width="32%" src="docs/nature.webp" alt="Nature cover with a spiral of seeds"> <img width="32%" src="docs/ethics.webp" alt="Ethics cover with a fan of gold ellipses"></a>
+</p>
+
+The gallery draws these covers in Canvas 2D. The rosette repeats a circle, the spiral places each seed at a new angle, and the last cover varies the height of a single ellipse. [See the drawing code](graphics.js).
 
 | Lesson | Question | Try it |
 | --- | --- | --- |
 | Logic | What follows from two premises? | Follow the nested circles from swans to birds to animals, then reveal the conclusion. |
-| Nature | What explains a bowl? | Switch between four questions and the material, form, craft and purpose of a clay vessel. |
+| Nature | What explains a bowl? | Examine the clay, the shape, the potter’s work and the purpose of the vessel. |
 | Ethics | What makes an action courageous? | Compare the two extremes and consider what the situation calls for. |
+
+## From orbits to architecture
 
 Scroll past the lessons to watch three threads braid together, turn on independent axes and open into a tunnel. The path continues through a sunlit colonnade and ends with a reading list.
 
@@ -60,3 +70,5 @@ The lessons use original modern examples. The particle patterns and architecture
 - Stanford Encyclopedia of Philosophy · [Aristotle](https://plato.stanford.edu/entries/aristotle/), [Logic](https://plato.stanford.edu/entries/aristotle-logic/), [Causality](https://plato.stanford.edu/entries/aristotle-causality/) and [Ethics](https://plato.stanford.edu/entries/aristotle-ethics/).
 - A companion to [Kai Voss](https://github.com/Djordje3002/KaiVoss) by [Djordje3002](https://github.com/Djordje3002). The portrait and colonnade are original AI-generated illustrations.
 - Bundled [Three.js license](THREE-LICENSE.txt) and [Manrope license](Manrope-LICENSE.txt).
+
+[Enter the exhibition ↗](https://djordje3002.github.io/Aristotle3D/) · [More interactive projects](https://github.com/Djordje3002#03--creative-development--3d)
